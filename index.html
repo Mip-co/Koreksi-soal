@@ -7,65 +7,19 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>Koreksi Ujian</h1>
-  <nav id="tabs">
-    <button data-t="file">File &amp; Hasil</button>
-    <button data-t="kunci">Kunci</button>
-    <button data-t="koreksi">Koreksi</button>
-    <button data-t="set">Pengaturan</button>
-  </nav>
-</header>
-<p id="msg" role="status"></p>
-<main>
-  <section id="t-file">
-    <label class="btn">📂 Pilih file Excel (.xlsx)<input type="file" id="fileIn" accept=".xlsx" hidden></label>
-    <span id="fname" class="mut"></span>
-    <div class="row"><select id="sheetSel" aria-label="Sheet"></select><button id="load">Muat data</button></div>
-    <pre id="layout" class="mut"></pre>
-    <div id="rekapBox" hidden>
-      <p id="stat" class="mut"></p>
-      <div class="scroll"><table id="rekap"></table></div>
-      <button id="export" class="pri">📥 Unduh hasil (.xlsx)</button>
-    </div>
-  </section>
-
-  <section id="t-kunci" hidden>
-    <p id="kNo" class="mut">Muat file Excel dulu di tab File &amp; Hasil.</p>
-    <div id="kBody">
-      <h2>Kunci jawaban PG</h2>
-      <p id="kHint" class="mut"></p>
-      <input id="kIn" autocomplete="off" autocapitalize="characters" spellcheck="false">
-      <div class="row"><button id="kSave" class="pri">Simpan kunci</button></div>
-      <div id="kChips" class="chips"></div>
-    </div>
-  </section>
-
-  <section id="t-koreksi" hidden>
-    <p id="korNo" class="mut">Muat file Excel dulu di tab File &amp; Hasil.</p>
-    <div id="korBody">
-      <div class="row"><button id="prev" aria-label="Siswa sebelumnya">‹</button><select id="stuSel" aria-label="Siswa"></select><button id="next" aria-label="Siswa berikutnya">›</button></div>
-      <div id="pgBox"><h3 id="pgTitle"></h3>
-        <input id="pgIn" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <div id="pgMarks" class="chips"></div></div>
-      <div id="isBox"><h3 id="isTitle"></h3><div id="isGrid" class="chips"></div></div>
-      <div id="esBox"><h3 id="esTitle"></h3><div id="esGrid" class="chips"></div></div>
-      <div id="sum" class="sum"></div>
-      <button id="saveStu" class="pri">💾 Simpan koreksi siswa</button>
-      <p class="mut">Isian dan Essay mulai dari Benar. Tap kotak untuk mengganti, atau tekan B / S saat kotak aktif. Ctrl+S simpan, Alt+← / Alt+→ pindah siswa.</p>
-    </div>
-  </section>
-
-  <section id="t-set" hidden>
-    <h2>Pengaturan</h2>
-    <div id="setForm"></div>
-    <div class="row"><button data-p="sas">Preset SAS (25 / 10 / 5)</button><button data-p="sts">Preset STS (10 / 5 / 5)</button></div>
-    <p id="setInfo" class="mut"></p>
-    <p class="mut">Pengaturan tersimpan di browser ini dan dipakai untuk semua file.</p>
-  </section>
-</main>
+<div id="app">
+  <aside id="side"></aside>
+  <div id="scrim" data-act="menu"></div>
+  <div id="main">
+    <div id="top"></div>
+    <div id="banner"></div>
+    <nav id="steps"></nav>
+    <section id="screen"></section>
+  </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="config.js"></script>
 <script src="core.js"></script>
 <script src="app.js"></script>
 </body>

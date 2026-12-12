@@ -5,16 +5,27 @@
   const colLet = n => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
   const asInt = v => typeof v === 'number' && Number.isInteger(v) ? v : typeof v === 'string' && /^\s*\d+\s*$/.test(v) ? +v : null;
   const txt = v => v == null ? '' : String(v).trim();
-  const total = c => c.pg.n + c.isian.n + c.essay.n;
-  const maks = c => c.pg.n * c.pg.b + c.isian.n * c.isian.b + c.essay.n * c.essay.b;
+  const SEC = ['pg', 'isian', 'essay'];
+  const total = c => SEC.reduce((t, k) => t + c[k].n, 0);
+  const maks = c => SEC.reduce((t, k) => t + c[k].n * c[k].b, 0);
+  const secs = c => { let a = 0; return c.order.map(k => { const o = { k, n: c[k].n, start: a }; a += c[k].n; return o; }); };
+  // pilihan nilai satu soal: benar dulu, lalu poin salah dari tertinggi (hi) ke terendah (lo)
+  const opts = s => { const o = [s.b]; for (let p = s.hi; p >= s.lo; p--) if (!o.includes(p)) o.push(p); return o; };
 
-  // a: {pg:'ABCD..', isian:[bool], essay:[bool]}; key: string; c: pengaturan
+  // a: {pg:'ABCD..', isian:[poin], essay:[poin]}; key: string; c: pengaturan (urutan bagian = c.order)
   function score(a, key, c) {
-    const pts = []; let ok = 0;
-    for (let i = 0; i < c.pg.n; i++) { const h = !!key[i] && (a.pg || '')[i] === key[i]; if (h) ok++; pts.push(h ? c.pg.b : c.pg.s); }
-    for (const k of ['isian', 'essay']) for (let i = 0; i < c[k].n; i++) pts.push(!a[k] || a[k][i] !== false ? c[k].b : c[k].s);
-    const sum = (x, y) => pts.slice(x, y).reduce((p, q) => p + q, 0), p = c.pg.n, q = p + c.isian.n, t = sum(0, pts.length), mx = maks(c);
-    return { pts, ok, total: t, pg: sum(0, p), isian: sum(p, q), essay: sum(q, pts.length), final: mx ? t * 100 / mx : 0 };
+    const pts = [], sub = { pg: 0, isian: 0, essay: 0 }; let ok = 0;
+    for (const k of c.order) {
+      const s = c[k];
+      for (let i = 0; i < s.n; i++) {
+        let p;
+        if (k === 'pg') { const h = /[A-E]/.test(key[i] || '') && (a.pg || '')[i] === key[i]; if (h) ok++; p = h ? s.b : s.hi; }
+        else { const v = a[k] && a[k][i]; p = typeof v === 'number' ? v : s.b; }
+        pts.push(p); sub[k] += p;
+      }
+    }
+    const t = pts.reduce((x, y) => x + y, 0), mx = maks(c);
+    return { pts, ok, total: t, sub, final: mx ? t * 100 / mx : 0 };
   }
 
   // ws: objek sheet dari SheetJS; N: jumlah soal total
@@ -101,6 +112,6 @@
     return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
   }
 
-  const Core = { colLet, total, maks, score, detect, exportXlsx, patchRow };
+  const Core = { colLet, total, maks, secs, opts, score, detect, exportXlsx, patchRow };
   if (typeof module !== 'undefined') module.exports = Core; else root.Core = Core;
 })(typeof window !== 'undefined' ? window : globalThis);
