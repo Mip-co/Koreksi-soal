@@ -6,6 +6,8 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
   const fmt = n => n.toFixed(2).replace('.', ',');
   const LBL = { pg: 'Pilihan Ganda', isian: 'Isian', essay: 'Essay' };
+  const TI = { pg: '🔠', isian: '✏️', essay: '📝' };
+  const head = (ic, t, sub) => `<div class="hd"><span class="ic">${ic}</span><div><h2>${t}</h2><p class="sub">${sub}</p></div></div>`;
   const NEWB = { pg: { n: 10, b: 2, hi: 1, lo: 1 }, isian: { n: 5, b: 3, hi: 2, lo: 2 }, essay: { n: 5, b: 5, hi: 4, lo: 3 } };
   const blk = (t, o = {}) => ({ id: t, t, ...NEWB[t], ...o });
   const PRESET = {
@@ -53,7 +55,8 @@
   const lab = b => { const same = cfg().blocks.filter(x => x.t === b.t); return LBL[b.t] + (same.length > 1 ? ' ' + (same.findIndex(x => x.id === b.id) + 1) : ''); };
   const doneCount = () => lay ? lay.rows.filter(r => B().ans[r.row]).length : 0;
 
-  function setStatus(t) { statusTxt = t; if ($('status')) $('status').textContent = t; }
+  const stCls = () => statusTxt.startsWith('✓') ? 'ok' : statusTxt ? 'wait' : '';
+  function setStatus(t) { statusTxt = t; const e = $('status'); if (e) { e.textContent = t; e.className = stCls(); } }
   function fail(e) { console.error(e); failMsg = String((e && e.message) || e); setStatus(''); renderBanner(); }
 
   function touch() {
@@ -125,13 +128,13 @@
   // ---------- tampilan ----------
   function render() { renderSide(); renderTop(); renderBanner(); renderSteps(); renderScreen(); }
   function renderSide() {
-    $('side').innerHTML = `<div class="brand">Koreksi Ujian</div><button class="newbtn" data-act="new">＋ Ujian baru</button><div class="hist-t">Riwayat</div>` +
+    $('side').innerHTML = `<div class="brand"><span class="logo">✓</span>Koreksi Ujian</div><button class="newbtn" data-act="new">＋ Ujian baru</button><div class="hist-t">Riwayat</div>` +
       (list.length ? list.map(r => {
         const b = (r.data.sheets || {})[r.data.sheet], d = b ? Object.keys(b.ans).length : 0;
-        return `<button class="hist ${cur && r.id === cur.id ? 'on' : ''}" data-act="open" data-id="${esc(r.id)}"><b>${esc(r.title || 'Ujian')}</b><small>${d}/${r.data.nStu || '?'} dikoreksi · ${dateS(r.updated_at)}</small></button>`;
+        return `<button class="hist ${cur && r.id === cur.id ? 'on' : ''}" data-act="open" data-id="${esc(r.id)}"><b>${esc(r.title || 'Ujian')}</b><small>${d}/${r.data.nStu || '?'} dikoreksi · ${dateS(r.updated_at)}</small><i class="hp"><u style="width:${r.data.nStu ? Math.min(100, Math.round(d * 100 / r.data.nStu)) : 0}%"></u></i></button>`;
       }).join('') : '<p class="empty">Belum ada riwayat.</p>');
   }
-  function renderTop() { $('top').innerHTML = `<button class="burger" data-act="menu" aria-label="Menu">☰</button><div class="ttl">${esc(cur ? title() : 'Koreksi Ujian')}</div><span id="status">${esc(statusTxt)}</span>`; }
+  function renderTop() { $('top').innerHTML = `<button class="burger" data-act="menu" aria-label="Menu">☰</button><div class="ttl">${esc(cur ? title() : 'Koreksi Ujian')}</div><span id="status" class="${stCls()}">${esc(statusTxt)}</span>`; }
   function renderBanner() {
     $('banner').innerHTML = failMsg ? `<div class="fail"><b>Jika teks ini muncul hubungi aa</b><small>${esc(failMsg)}</small><button class="link" data-act="retry">Coba lagi</button></div>` : '';
   }
@@ -156,9 +159,9 @@
 
   function scFile() {
     const pick = (t, cls) => `<label class="big ${cls}">${t}<input type="file" id="fileIn" accept=".xlsx"></label>`;
-    if (!wb) return `<h2>Masukkan file Excel</h2><p class="mut">Pilih file daftar nilai (.xlsx) dari HP atau laptop.</p>${pick('📂 Pilih file Excel', 'pri')}`;
-    return `<h2>File sudah masuk ✓</h2><p class="mut">📄 ${esc(cur.data.fileName)}</p>
-      <label class="mut" for="sheetSel">Pilih kelas / sheet yang mau dikoreksi</label>
+    if (!wb) return head('📂', 'Masukkan file Excel', 'Langkah 1 dari 5') + `<label class="drop"><span class="dic">📄</span><b>Ketuk di sini untuk memilih file</b><small>File daftar nilai berformat .xlsx dari HP atau laptop</small><input type="file" id="fileIn" accept=".xlsx"></label>`;
+    return head('✅', 'File sudah masuk', 'Langkah 1 dari 5') + `<div class="filecard"><span>📄</span><b>${esc(cur.data.fileName)}</b></div>
+      <label class="lbl" for="sheetSel">Pilih kelas / sheet yang mau dikoreksi</label>
       <select id="sheetSel">${wb.SheetNames.map(n => `<option value="${esc(n)}"${n === cur.data.sheet ? ' selected' : ''}>${esc(n.trim())}</option>`).join('')}</select>
       ${lay ? `<div class="info">✓ ${lay.rows.length} siswa terdeteksi</div>` : `<div class="info bad">${esc(layErr)}</div>`}
       ${next('poin', 'Lanjut: Atur poin')}${pick('Ganti file', '')}`;
@@ -167,11 +170,11 @@
   function scPoin() {
     const c = cfg(), n = c.blocks.length, cards = c.blocks.map((s, i) => {
       const pg = s.t === 'pg', inp = f => `<input type="number" inputmode="numeric" min="0" data-k="${s.id}" data-f="${f}" value="${s[f]}">`;
-      return `<div class="card"><div class="card-h"><b>${lab(s)}</b><span class="r" data-range="${s.id}"></span><span class="mv"><button data-act="mv" data-k="${s.id}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Naik">↑</button><button data-act="mv" data-k="${s.id}" data-d="1" ${i === n - 1 ? 'disabled' : ''} aria-label="Turun">↓</button><button data-act="rm" data-k="${s.id}" ${n === 1 ? 'disabled' : ''} aria-label="Hapus bagian">✕</button></span></div>
+      return `<div class="card t-${s.t}"><div class="card-h"><span class="tb">${TI[s.t]}</span><b>${lab(s)}</b><span class="r" data-range="${s.id}"></span><span class="mv"><button data-act="mv" data-k="${s.id}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Naik">↑</button><button data-act="mv" data-k="${s.id}" data-d="1" ${i === n - 1 ? 'disabled' : ''} aria-label="Turun">↓</button><button data-act="rm" data-k="${s.id}" ${n === 1 ? 'disabled' : ''} aria-label="Hapus bagian">✕</button></span></div>
         <div class="fields"><label>Jumlah soal${inp('n')}</label><label>Poin benar${inp('b')}</label>
         ${pg ? `<label>Poin salah${inp('hi')}</label>` : `<label class="wide">Poin salah (boleh rentang, dari … sampai …)<span class="pair">${inp('hi')} sampai ${inp('lo')}</span></label>`}</div></div>`;
     }).join('');
-    return `<h2>Atur poin</h2><p class="mut">Urutan kartu = urutan di lembar soal. Pindahkan dengan ↑ ↓. Bagian boleh diulang, misalnya Isian, PG, Isian, Essay.</p>
+    return head('⚙️', 'Atur poin', 'Langkah 2 dari 5') + `<p class="mut">Urutan kartu = urutan di lembar soal. Pindahkan dengan ↑ ↓. Bagian boleh diulang, misalnya Isian, PG, Isian, Essay.</p>
       <div class="quick">Isi cepat: <button data-act="preset" data-p="sas">SAS 25·10·5</button><button data-act="preset" data-p="sts">STS 10·5·5</button></div>${cards}
       <div class="quick">Tambah bagian: <button data-act="add" data-t="pg">＋ Pilihan Ganda</button><button data-act="add" data-t="isian">＋ Isian</button><button data-act="add" data-t="essay">＋ Essay</button></div>
       <div class="card"><label class="mut" for="opsi">Pilihan jawaban Pilihan Ganda</label><select id="opsi">${[2, 3, 4, 5].map(k => `<option value="${k}"${k === c.opsi ? ' selected' : ''}>A sampai ${'ABCDE'[k - 1]}</option>`).join('')}</select></div>
@@ -190,8 +193,8 @@
   function scKunci() {
     if (!wb) return needFile;
     const ps = Core.secs(cfg()).filter(s => s.t === 'pg' && s.n > 0);
-    if (!ps.length) return `<h2>Kunci jawaban</h2><p class="mut">Tidak ada soal Pilihan Ganda.</p>${next('koreksi', 'Lanjut: Mulai koreksi')}`;
-    return `<h2>Kunci jawaban</h2><p class="mut">Ketik huruf kunci tiap bagian Pilihan Ganda. Atau ketuk kotak untuk mengganti huruf.</p>` + ps.map(s =>
+    if (!ps.length) return head('🔑', 'Kunci jawaban', 'Langkah 3 dari 5') + `<p class="mut">Tidak ada soal Pilihan Ganda.</p>${next('koreksi', 'Lanjut: Mulai koreksi')}`;
+    return head('🔑', 'Kunci jawaban', 'Langkah 3 dari 5') + `<p class="mut">Ketik huruf kunci tiap bagian Pilihan Ganda. Atau ketuk kotak untuk mengganti huruf.</p>` + ps.map(s =>
       `<h3>${lab(s)} · soal ${rng(s.start, s.n)}</h3><input type="text" class="txt" data-kin="${s.id}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${'ABCD'.repeat(8).slice(0, s.n)}" value="${esc((B().keys[s.id] || '').replace(/-+$/, ''))}"><div class="chips" data-kc="${s.id}"></div>`).join('') +
       `<div id="kInfo" class="info"></div>${next('koreksi', 'Lanjut: Mulai koreksi', true)}`;
   }
@@ -219,6 +222,7 @@
       return t + `<p class="mut">Ketuk kotak untuk ganti nilai: ${Core.opts(s).join(' → ')}</p><div class="cells">` + W[s.id].map((v, i) => `<button class="cell ${v === s.b ? '' : 'x'}" data-act="cell" data-k="${s.id}" data-i="${i}"><small>${s.start + i + 1}</small><b>${v}</b></button>`).join('') + '</div>';
     };
     return `<div class="stu-nav"><button data-act="prev" aria-label="Sebelumnya">‹</button><div class="stu"><small>Siswa ${stuIdx + 1} dari ${lay.rows.length}${B().ans[r.row] ? ' · sudah dikoreksi ✓' : ''}</small><b>${esc(r.name)}</b></div><button data-act="next" aria-label="Berikutnya">›</button></div>
+      <div class="prog"><i style="width:${Math.round(doneCount() * 100 / lay.rows.length)}%"></i></div><p class="pr">${doneCount()} dari ${lay.rows.length} siswa selesai</p>
       <select id="stuSel" aria-label="Pilih siswa lain">${lay.rows.map((x, i) => `<option value="${i}"${i === stuIdx ? ' selected' : ''}>${i + 1}. ${esc(x.label)}${B().ans[x.row] ? ' ✓' : ''}</option>`).join('')}</select>
       ${Core.secs(c).map(sec).join('')}
       <div class="bar"><div class="tot" id="totBar"></div><button class="big pri" data-act="save">Simpan &amp; siswa berikutnya ›</button></div>`;
@@ -245,7 +249,9 @@
       const a = B().ans[r.row], sc = a && ok ? Core.score(a, B().keys, c) : null;
       return `<tr data-act="row" data-i="${i}"><td>${i + 1}</td><td>${esc(r.label)}</td><td>${a ? sc ? sc.total : '✓' : '-'}</td><td><b>${sc ? fmt(sc.final) : '-'}</b></td></tr>`;
     }).join('');
-    return `<h2>Hasil</h2><p class="mut">${doneCount()} dari ${lay.rows.length} siswa sudah dikoreksi. Ketuk nama untuk memperbaiki.</p>
+    const fin = ok ? lay.rows.map(r => B().ans[r.row] ? Core.score(B().ans[r.row], B().keys, c).final : null).filter(x => x !== null) : [];
+    const stat = fin.length ? `<div class="stats"><div><small>Rata-rata</small><b>${fmt(fin.reduce((x, y) => x + y, 0) / fin.length)}</b></div><div><small>Tertinggi</small><b>${fmt(Math.max(...fin))}</b></div><div><small>Terendah</small><b>${fmt(Math.min(...fin))}</b></div><div><small>Selesai</small><b>${doneCount()}/${lay.rows.length}</b></div></div>` : '';
+    return head('📊', 'Hasil', 'Langkah 5 dari 5') + stat + `<p class="mut">${doneCount()} dari ${lay.rows.length} siswa sudah dikoreksi. Ketuk nama untuk memperbaiki.</p>
       <div class="scroll"><table><tr><th>No</th><th>Nama</th><th>Poin</th><th>Nilai</th></tr>${rows}</table></div>
       <button class="big pri" data-act="export">📥 Unduh Excel hasil koreksi</button>
       <button class="link danger" data-act="del">${delArm ? 'Yakin hapus? Ketuk lagi' : 'Hapus riwayat ini'}</button>`;
