@@ -16,3 +16,4 @@ jadi bisa dilanjutkan dari HP atau laptop mana pun.
 - Project Supabase gratis dijeda bila beberapa hari tidak aktif. Saat itu layar menampilkan
   "Jika teks ini muncul hubungi aa". Aktifkan lagi lewat dashboard Supabase (Restore project).
 - File asli Excel tidak pernah diubah. Hasil diunduh sebagai file baru.
+- Bagian soal (Pilihan Ganda, Isian, Essay) boleh ditambah, diulang, dan dipindah urutannya di langkah Poin.

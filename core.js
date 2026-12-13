@@ -5,27 +5,27 @@
   const colLet = n => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
   const asInt = v => typeof v === 'number' && Number.isInteger(v) ? v : typeof v === 'string' && /^\s*\d+\s*$/.test(v) ? +v : null;
   const txt = v => v == null ? '' : String(v).trim();
-  const SEC = ['pg', 'isian', 'essay'];
-  const total = c => SEC.reduce((t, k) => t + c[k].n, 0);
-  const maks = c => SEC.reduce((t, k) => t + c[k].n * c[k].b, 0);
-  const secs = c => { let a = 0; return c.order.map(k => { const o = { k, n: c[k].n, start: a }; a += c[k].n; return o; }); };
+  // c.blocks: [{id, t:'pg'|'isian'|'essay', n, b, hi, lo}] sesuai urutan di lembar soal (boleh berulang)
+  const total = c => c.blocks.reduce((t, b) => t + b.n, 0);
+  const maks = c => c.blocks.reduce((t, b) => t + b.n * b.b, 0);
+  const secs = c => { let a = 0; return c.blocks.map(b => { const o = { ...b, start: a }; a += b.n; return o; }); };
   // pilihan nilai satu soal: benar dulu, lalu poin salah dari tertinggi (hi) ke terendah (lo)
   const opts = s => { const o = [s.b]; for (let p = s.hi; p >= s.lo; p--) if (!o.includes(p)) o.push(p); return o; };
 
-  // a: {pg:'ABCD..', isian:[poin], essay:[poin]}; key: string; c: pengaturan (urutan bagian = c.order)
-  function score(a, key, c) {
-    const pts = [], sub = { pg: 0, isian: 0, essay: 0 }; let ok = 0;
-    for (const k of c.order) {
-      const s = c[k];
+  // a: {[idBlok]: 'ABCD..' (pg) | [poin] (isian/essay)}; keys: {[idBlok]: 'ABCD..'}
+  function score(a, keys, c) {
+    const pts = []; let ok = 0, pgN = 0;
+    for (const s of c.blocks) {
+      const key = keys[s.id] || '', v = a[s.id];
       for (let i = 0; i < s.n; i++) {
         let p;
-        if (k === 'pg') { const h = /[A-E]/.test(key[i] || '') && (a.pg || '')[i] === key[i]; if (h) ok++; p = h ? s.b : s.hi; }
-        else { const v = a[k] && a[k][i]; p = typeof v === 'number' ? v : s.b; }
-        pts.push(p); sub[k] += p;
+        if (s.t === 'pg') { pgN++; const h = /[A-E]/.test(key[i] || '') && typeof v === 'string' && v[i] === key[i]; if (h) ok++; p = h ? s.b : s.hi; }
+        else p = Array.isArray(v) && typeof v[i] === 'number' ? v[i] : s.b;
+        pts.push(p);
       }
     }
     const t = pts.reduce((x, y) => x + y, 0), mx = maks(c);
-    return { pts, ok, total: t, sub, final: mx ? t * 100 / mx : 0 };
+    return { pts, ok, pgN, total: t, final: mx ? t * 100 / mx : 0 };
   }
 
   // ws: objek sheet dari SheetJS; N: jumlah soal total

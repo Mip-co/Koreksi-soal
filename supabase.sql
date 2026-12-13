@@ -19,3 +19,8 @@ drop policy if exists "anon_all_sessions" on sessions;
 drop policy if exists "anon_all_files" on files;
 create policy "anon_all_sessions" on sessions for all to anon using (true) with check (true);
 create policy "anon_all_files" on files for all to anon using (true) with check (true);
+
+-- Hak akses untuk peran anon (wajib di project Supabase baru, kalau tidak muncul error 401 / 42501)
+grant usage on schema public to anon;
+grant select, insert, update, delete on public.sessions to anon;
+grant select, insert, update, delete on public.files to anon;
